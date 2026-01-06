@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Snake (D.H. Lawrence) — Interactive Quiz</title>
+  <style>
+    :root{
+      --bg:#0f172a;          /* slate-900 */
+      --card:#111827;        /* gray-900 */
+      --text:#e5e7eb;        /* gray-200 */
+      --muted:#94a3b8;       /* slate-400 */
+      --accent:#22c55e;      /* green-500 */
+      --danger:#ef4444;      /* red-500 */
+      --primary:#3b82f6;     /* blue-500 */
+    }
+    html,body{ height:100%; }
+    body{
+      margin:0; font-family:system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background:linear-gradient(180deg,#0b1023,#0f172a 40%,#0b1023);
+      color:var(--text);
+      display:flex; align-items:center; justify-content:center;
+    }
+    .container{ width:100%; max-width:880px; padding:16px; }
+    .card{
+      background:var(--card);
+      border:1px solid #1f2937; border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,.35);
+      overflow:hidden;
+    }
+    header{
+      padding:18px 20px; border-bottom:1px solid #1f2937;
+      display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+    }
+    .title{ font-weight:800; letter-spacing:.2px; }
+    .progress{
+      width:42%; max-width:360px; background:#0b1222; border-radius:999px; height:10px; overflow:hidden; border:1px solid #1f243a;
+    }
+    .bar{ height:100%; width:0%; background:linear-gradient(90deg,#3b82f6,#22c55e); transition:width .35s ease; }
+
+    .content{ padding:20px; }
+    .question{
+      font-size:1.12rem; line-height:1.55; margin-bottom:14px; font-weight:800;
+    }
+    .options{ display:grid; gap:10px; }
+    .option{
+      border:1px solid #1f2937; border-radius:12px; padding:12px 14px;
+      background:#0b1222; color:var(--text);
+      display:flex; gap:12px; align-items:flex-start; cursor:pointer;
+      transition:transform .08s ease, border-color .2s ease, background .2s ease;
+      user-select:none;
+    }
+    .option:hover{ border-color:#334155; }
+    .option:active{ transform:scale(.99); }
+    .opt-label{
+      font-weight:800; color:#93c5fd; min-width:28px;
+    }
+    .correct{ background:rgba(34,197,94,.12); border-color:var(--accent); }
+    .wrong{ background:rgba(239,68,68,.12); border-color:var(--danger); }
+    .disabled{ pointer-events:none; opacity:.98; }
+
+    .status{
+      margin-top:14px; font-size:.95rem; color:var(--muted);
+      min-height:24px; display:flex; justify-content:space-between; align-items:center; gap:8px;
+    }
+    .scoreline{ font-weight:800; color:#93c5fd; }
+
+    .controls{
+      display:flex; justify-content:center; align-items:center;
+      padding:16px; border-top:1px solid #1f2937; gap:12px;
+    }
+    .btn{
+      appearance:none; border:none; border-radius:999px;
+      padding:12px 20px; font-weight:800; cursor:pointer;
+      transition:transform .08s ease, box-shadow .2s ease, background .2s ease;
+    }
+    .btn-primary{
+      background:var(--primary); color:white;
+      box-shadow:0 8px 20px rgba(59,130,246,.35);
+    }
+    .btn-primary:active{ transform:scale(.98); }
+    .btn:disabled{ opacity:.55; cursor:not-allowed; box-shadow:none; }
+
+    .final{ text-align:center; padding:30px 20px; }
+    .final h2{
+      margin:0; font-size:1.6rem;
+      background:linear-gradient(90deg,#22c55e,#3b82f6);
+      -webkit-background-clip:text; background-clip:text; color:transparent;
+      font-weight:800;
+    }
+    .final p{ color:var(--muted); margin:8px 0 18px; }
+    .emoji{ font-size:2rem; }
+    .pill{
+      display:inline-block; margin-top:8px; padding:10px 14px; border-radius:999px;
+      background:#0b1222; border:1px solid #1f243a; color:#93c5fd; font-weight:800;
+    }
+
+    @media (max-width:480px){
+      .question{ font-size:1.04rem; }
+      header .progress{ width:52%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card" id="card">
+      <header>
+        <div class="title">Snake Quiz — D.H. Lawrence</div>
+        <div class="progress" aria-label="Progress">
+          <div class="bar" id="bar"></div>
+        </div>
+      </header>
+
+      <div class="content" id="content">
+        </div>
+
+      <div class="controls">
+        <button class="btn btn-primary" id="nextBtn" disabled>Next ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="ding" preload="auto" src="ding.mp3"></audio>
+  <audio id="dong" preload="auto" src="dong.mp3"></audio>
+
+  <script>
+    const labels = ["A","B","C","D"];
+
+    const QA = [
+      { q:"Who has written the poem ‘Snake’?", opts:["John Donne","Kamala Das","D H Lawrence","Walt Whitman"], ans:2 },
+      { q:"D H Lawrence belongs to ……….", opts:["America","England","France","Germany"], ans:1 },
+      { q:"'Was it cowardice, that I dared not kill him?' is from ………. .", opts:["Song of myself","Snake","The soldier","Fire-hymn"], ans:1 },
+      { q:"Who Came to the water-trough of the poet?", opts:["a beggar","a boy","a snake","a bird"], ans:2 },
+      { q:"Who was the second comer at the water-trough?", opts:["snake","a boy","the speaker /the poet","a mongoose"], ans:2 },
+      { q:"What was the colour of the snake?", opts:["yellow black","black","gold","yellow brown"], ans:3 },
+      { q:"Where from had the snake come?", opts:["a pond","a house","a fissure","a field"], ans:2 },
+      { q:"While drinking water the snake lifted his head like a ……. .", opts:["bird","man","cattle","squirrel"], ans:2 },
+      { q:"The snake looked at the poet ………… .", opts:["Happily","Confusingly","Sadly","Vaguely"], ans:3 },
+      { q:"What is Etna?", opts:["a volcano","a desert","a lake","a sea"], ans:0 },
+      { q:"Which month has been mentioned in the poem?", opts:["May","June","July","August"], ans:2 },
+      { q:"In Sicily black snakes are supposed to be innocent whereas the ………. to be venomous.", opts:["red","green","white","golden"], ans:3 },
+      { q:"What did the poet first thought to see that yellow brown snake?", opts:["to hit","to catch","to kill","to save"], ans:2 },
+      { q:"Which tree has been mentioned in the poem?", opts:["coconut","sandal","carobtree","banyan"], ans:2 },
+      { q:"What did the poet throw on the snake?", opts:["a stone","a clumsy log","his shoe","a stick"], ans:1 },
+      { q:"The poet compares the snake to ………. .", opts:["Falcon","Emu","Ostrich","Albatross"], ans:3 },
+      { q:"A ………. is mentioned in the poem snake.", opts:["Encalyptus","Carabtree","Neem tree","Mango tree"], ans:1 },
+      { q:"Etna is in …….", opts:["Sicily","Paris","Moscow","Lisbon"], ans:0 },
+      { q:"A ………. came to D.H. Lawrence’s water trough:", opts:["donkey","goat","snake","horse"], ans:2 },
+      { q:"The poet was wearing …………", opts:["Pyjama","T. Shirt","Sweaters","Jacket"], ans:0 },
+      { q:"The poet had gone to the water trough to drink ………", opts:["water","juice","tea","wine"], ans:0 },
+      { q:"A snake appears on a trough of the ………. to sip water:", opts:["plumber","sweeper","officer","poet"], ans:3 },
+      { q:"The speaker (poet) had a desire to talk to ……….", opts:["wolf","dog","snake","eagle"], ans:2 },
+      { q:"The snake met the poet near his water:", opts:["trough","tumbler","pitcher","canal"], ans:0 },
+      { q:"The snake seemed like a ………. in exile:", opts:["prince","king","jack","vagabond"], ans:1 },
+      { q:"'And stooped and drank a little more' is from:", opts:["Fire-Hymn","Song of Myself","Snake","Ode to Autumn"], ans:2 },
+      { q:"'He lifted his head from his drinking' is from:", opts:["Snake","Song of Myself","Ode to Autumn","An Epitaph"], ans:0 },
+      { q:"D. H. Lawrence exalts the values of primitive life in:", opts:["Snake","Fire-Hymn","Song of Myself","My Grandmother’s House"], ans:0 },
+      { q:"Who has composed the poem ‘Snake?", opts:["John Donne","TS Eliot","DH Lawrence","Walt Whitman"], ans:2 },
+      { q:"The poet DH Lawrence was …….", opts:["poet","short story wirter","novelist","all of them"], ans:3 },
+      { q:"'And stopped and drank a little more' is from ……….", opts:["Fire-Hymn.","Song of myself","Snake","Ode to Autumn"], ans:2 },
+      { q:"After hitting the snake with a log, the speaker wants to ……….", opts:["enjoy","expiate","celebrate","none"], ans:1 },
+      { q:"The snake came to the Poet’s water-through on a ………. day.", opts:["hot","cold","rainy","none"], ans:0 },
+      { q:"In ……… according to the poem ‘Snake: black snakes are considered innocent.", opts:["England","Sicily","France","Italy"], ans:1 },
+      { q:"The speaker in the poem ‘Snake’ hits the snake with …………", opts:["Hunter","Log","Rod","None"], ans:1 },
+      { q:"D.H. Lawrence was ……….", opts:["A fiction writer","A poet","A short story writer","all of these"], ans:3 },
+      { q:"In the poem ‘Snake’ Lawrence denounces the artificialities of ………… life", opts:["ancient","medieval","modern","none"], ans:2 },
+      { q:"The snake appears on a water-trough of the ……….. to sip water.", opts:["teacher","doctor","poet","none"], ans:2 },
+      { q:"The poet compares the snake to a ……. …bird, albatross.", opts:["well","River","Sea","Pond"], ans:2 },
+      { q:"A ………… tree is mentioned in the poem ‘Snake’.", opts:["Mango","Peepal","Carbo","None"], ans:2 },
+      { q:"'Someone was before me at my water-trough, And I, like a second comer, waiting.' -is from:", opts:["The Soldier","Snake","Fire Hymn","An Epitaph"], ans:1 }
+    ];
+
+    let idx = 0;
+    let score = 0;
+    let locked = false;
+    const contentEl = document.getElementById('content');
+    const nextBtn = document.getElementById('nextBtn');
+    const bar = document.getElementById('bar');
+    const ding = document.getElementById('ding');
+    const dong = document.getElementById('dong');
+
+    function renderQuestion(i){
+      const total = QA.length;
+      const q = QA[i];
+      const pct = Math.round((i)/total*100);
+      bar.style.width = pct + '%';
+
+      contentEl.innerHTML = `
+        <div class="question">${i+1}. ${q.q}</div>
+        <div class="options" id="options">
+          ${q.opts.map((t, k) => `
+            <div class="option" data-idx="${k}">
+              <div class="opt-label">${labels[k]}</div>
+              <div class="opt-text">${t}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="status" id="status">
+          <span class="scoreline">Score: ${score}/${i}</span>
+          <span>${i+1} / ${total}</span>
+        </div>
+      `;
+      nextBtn.disabled = true;
+      locked = false;
+
+      const opts = Array.from(document.querySelectorAll('.option'));
+      opts.forEach(opt => {
+        opt.addEventListener('click', () => onSelect(opt, i, q.ans, opts), { once:true });
+      });
+    }
+
+    function onSelect(optEl, i, correctIdx, allOpts){
+      if(locked) return;
+      locked = true;
+
+      const picked = Number(optEl.dataset.idx);
+      if(picked === correctIdx){
+        optEl.classList.add('correct');
+        try { ding.currentTime = 0; ding.play(); } catch(e){}
+        score++;
+        setStatus(`Correct! ✅`);
+      } else {
+        optEl.classList.add('wrong');
+        const corr = allOpts.find(o => Number(o.dataset.idx) === correctIdx);
+        if(corr) corr.classList.add('correct');
+        try { dong.currentTime = 0; dong.play(); } catch(e){}
+        setStatus(`Wrong! ❌ Correct answer is highlighted.`);
+      }
+
+      allOpts.forEach(o => o.classList.add('disabled'));
+      nextBtn.disabled = false;
+    }
+
+    function setStatus(text){
+      const status = document.getElementById('status');
+      status.innerHTML = `
+        <span>${text}</span>
+        <span class="scoreline">Score: ${score}/${idx+1}</span>
+      `;
+    }
+
+    function renderFinal(){
+      bar.style.width = '100%';
+      const percent = Math.round((score/QA.length)*100);
+      contentEl.innerHTML = `
+        <div class="final">
+          <div class="emoji">🐍</div>
+          <h2>Congratulations</h2>
+          <p>You have finished the quiz on 'Snake'!</p>
+          <div class="pill">Final Score: ${score}/${QA.length} (${percent}%)</div>
+        </div>
+      `;
+      nextBtn.textContent = "Restart ↻";
+      nextBtn.disabled = false;
+    }
+
+    nextBtn.addEventListener('click', () => {
+      if(idx < QA.length - 1){
+        idx++;
+        renderQuestion(idx);
+      } else if (idx === QA.length - 1){
+        renderFinal();
+        idx++;
+      } else {
+        idx = 0; score = 0;
+        nextBtn.textContent = "Next ▶";
+        renderQuestion(idx);
+      }
+    });
+
+    renderQuestion(idx);
+  </script>
+</body>
+</html>
